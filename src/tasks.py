@@ -8,11 +8,13 @@ import matplotlib.pyplot as plt
 from typing import Tuple, Optional, Dict, Any
 from tensorflow.keras.preprocessing.image import DirectoryIterator
 
+
 class IntervalLogger(tf.keras.callbacks.ProgbarLogger):
     """
     Custom callback for logging training progress at specified intervals.
     This helps reduce console output by only showing progress at certain epoch intervals.
     """
+
     def __init__(self, verbose: int = 1, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.default_verbose = verbose
@@ -37,10 +39,10 @@ class IntervalLogger(tf.keras.callbacks.ProgbarLogger):
 def train_dataset(batch_size: int = 64) -> Tuple[DirectoryIterator, DirectoryIterator, DirectoryIterator]:
     """
     Prepare and load the training, validation, and test datasets with data augmentation.
-    
+
     Args:
         batch_size (int): Number of samples per batch
-        
+
     Returns:
         tuple: (train_generator, validation_generator, test_generator)
     """
@@ -49,7 +51,7 @@ def train_dataset(batch_size: int = 64) -> Tuple[DirectoryIterator, DirectoryIte
 
     # Data augmentation configuration for training data
     train_datagen = ImageDataGenerator(
-        rescale=1./255,
+        rescale=1. / 255,
         zoom_range=0.3,
         rotation_range=50,
         width_shift_range=0.1,
@@ -59,7 +61,7 @@ def train_dataset(batch_size: int = 64) -> Tuple[DirectoryIterator, DirectoryIte
         validation_split=0.1,
     )
     # Only rescale test data, no augmentation
-    test_datagen = ImageDataGenerator(rescale=1./255)
+    test_datagen = ImageDataGenerator(rescale=1. / 255)
 
     # Load training data with augmentation
     train = train_datagen.flow_from_directory(
@@ -91,76 +93,89 @@ def train_dataset(batch_size: int = 64) -> Tuple[DirectoryIterator, DirectoryIte
 def CNN() -> Sequential:
     """
     Create and return a CNN model for pet image classification.
-    
+
     Returns:
         Sequential: A compiled CNN model with the following architecture:
-        - Three convolutional blocks with increasing filters
-        - Batch normalization and max pooling after each block
-        - Dense layers with dropout for classification
+- Three convolutional blocks with increasing filters
+- Batch normalization and max pooling after each block
+- Dense layers with dropout for classification
     """
     model = Sequential()
 
     # Input Layer
-    
+    model.add(Input(shape=(180, 180, 3)))
+
     # First Convolutional Block with 128 filters
-
+    model.add(Conv2D(128, kernel_size=(3, 3), strides=(2, 2), padding="same", activation="relu"))
     # Batch normalization
-
+    model.add(BatchNormalization())
     # Max pooling
+    model.add(MaxPooling2D(pool_size=(3, 3), strides=(2, 2)))
 
-    
     # Second Convolutional Block with 256 filters
-
+    model.add(Conv2D(256, kernel_size=(3, 3), strides=(2, 2), padding="same", activation="relu"))
     # Batch normalization
-
+    model.add(BatchNormalization())
     # Max pooling
+    model.add(MaxPooling2D(pool_size=(3, 3), strides=(2, 2)))
 
-    
     # Third Convolutional Block with 512 filters
-
+    model.add(Conv2D(512, kernel_size=(3, 3), strides=(2, 2), padding="same", activation="relu"))
     # Batch normalization
-
+    model.add(BatchNormalization())
     # Max pooling
+    model.add(MaxPooling2D(pool_size=(3, 3), strides=(2, 2)))
 
-    
     # Flatten and Dense Layers
-
+    model.add(Flatten())
     # Dense layer with 1024 units and ReLU activation
-
+    model.add(Dense(1024, activation="relu"))
     # Dropout layer with rate 0.3
-
+    model.add(Dropout(0.3))
     # Output Dense layer with 2 units and softmax activation. 2 classes: Cat and Dog
-    
+    model.add(Dense(2, activation="softmax"))
+
     return model
 
 
 def train(batch_size: int = 32, epochs: int = 10) -> Tuple[Sequential, DirectoryIterator]:
     """
     Train the CNN model on the pet images dataset.
-    
+
     Args:
         batch_size (int): Number of samples per batch
         epochs (int): Number of training epochs
-        
+
     Returns:
         tuple: (trained_model, test_data)
     """
     # Load the data
-    train_data, val_data, test_data = ...
-    
+    train_data, val_data, test_data = train_dataset(batch_size=batch_size)
+
     # Create and compile the model
-    model = ...
+    model = CNN()
+    model.compile(
+        optimizer='adam',
+        loss='categorical_crossentropy',
+        metrics=['accuracy']
+    )
 
     # Print model summary
-    print(...)
-    
+    model.summary()
+
     # Train the model
-    history = model.fit(...)
-    
+    history = model.fit(
+        train_data,
+        validation_data=val_data,
+        epochs=epochs,
+        callbacks=[IntervalLogger()],
+        verbose=0
+    )
+
     # Evaluate on test set
-    test_loss, test_acc = model.evaluate(...)
+    test_loss, test_acc = model.evaluate(test_data)
     print(f"Test accuracy: {test_acc:.4f}")
-    
+
     # Return the model and test data
     return model, test_data
 
@@ -168,14 +183,14 @@ def train(batch_size: int = 32, epochs: int = 10) -> Tuple[Sequential, Directory
 def visualize_augmented_images(train_data: DirectoryIterator) -> None:
     """
     Visualize a batch of augmented training images with their labels.
-    
+
     Args:
         train_data: Training data generator
     """
     # Get a batch of augmented images
     images, labels = next(train_data)
     class_names = {0: 'Cat', 1: 'Dog'}
-    
+
     # Plot the images
     plt.figure(figsize=(10, 10))
     for i in range(16):
@@ -191,7 +206,7 @@ def visualize_augmented_images(train_data: DirectoryIterator) -> None:
 def visualize_predictions(model: Sequential, test_data: DirectoryIterator) -> None:
     """
     Visualize model predictions on test images.
-    
+
     Args:
         model: Trained CNN model
         test_data: Test data generator
@@ -200,7 +215,7 @@ def visualize_predictions(model: Sequential, test_data: DirectoryIterator) -> No
     images, true_labels = next(test_data)
     predictions = model.predict(images)
     class_names = {0: 'Cat', 1: 'Dog'}
-    
+
     # Plot the predictions
     plt.figure(figsize=(15, 15))
     for i in range(16):
@@ -219,12 +234,12 @@ def visualize_predictions(model: Sequential, test_data: DirectoryIterator) -> No
 if __name__ == '__main__':
     # Load data with augmentation
     train_data, val_data, test_data = train_dataset()
-    
+
     # Visualize augmented images
     visualize_augmented_images(train_data)
-    
+
     # Train the model
     model, test_data = train()
-    
+
     # Visualize predictions
     visualize_predictions(model, test_data)
